@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ad Slot Optimizer v2.0 - Interactive Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: { 50: '#ecfdf5', 500: '#10b981', 600: '#059669' },
+                        secondary: { 500: '#3b82f6', 600: '#2563eb' },
+                        accent: { 500: '#ec4899', 600: '#db2777' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .slot-hover { transition: all 0.2s ease; transform: scale(1.05); }
+        .fade-in { animation: fadeIn 0.5s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 min-h-screen text-white">
+    <div class="container mx-auto px-4 py-8 max-w-7xl">
+        <!-- Header -->
+        <header class="text-center mb-12 fade-in">
+            <h1 class="text-5xl md:text-6xl font-black bg-gradient-to-r from-emerald-400 via-blue-400 to-pink-500 bg-clip-text text-transparent mb-4">
+                Ad Slot Optimizer
+            </h1>
+        </header>
+
+        <!-- Controls -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-12 fade-in">
+            <div class="bg-slate-800/50 backdrop-blur-lg p-8 rounded-2xl border border-slate-700 hover:border-emerald-500 transition-all">
+                <h3 class="text-lg font-bold text-emerald-400 mb-6 text-left">
+                    Quick Run
+                </h3>
+                <div class="space-y-3">
+                    <button onclick="runAlgo(1)" class="w-full p-4 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 rounded-xl font-semibold transition-all shadow-lg hover:shadow-emerald-500/25">
+                        Greedy (Profit Max)
+                    </button>
+                    <button onclick="runAlgo(2)" class="w-full p-4 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 rounded-xl font-semibold transition-all shadow-lg hover:shadow-blue-500/25">
+                        EDF (Deadlines)
+                    </button>
+                    <button onclick="runAlgo(3)" class="w-full p-4 bg-gradient-to-r from-pink-500 to-pink-600 hover:from-pink-600 hover:to-pink-700 rounded-xl font-semibold transition-all shadow-lg hover:shadow-pink-500/25">
+                        Weighted
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-slate-800/50 backdrop-blur-lg p-8 rounded-2xl border border-slate-700 hover:border-emerald-500 transition-all lg:col-span-2">
+                <div class="flex flex-wrap gap-3 mb-6 items-center">
+                    <button onclick="runAll()" class="px-6 py-3 bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 rounded-xl font-semibold shadow-lg hover:shadow-purple-500/25 transition-all min-w-48">
+                        Run All Algorithms
+                    </button>
+                    <button onclick="reloadAds()" class="px-6 py-3 bg-slate-600 hover:bg-slate-500 rounded-xl font-semibold transition-all min-w-40">
+                        Reload Ads
+                    </button>
+                    <button onclick="openAddAdModal()" class="px-6 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-xl font-semibold transition-all min-w-44">
+                        Add Data
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ads Grid -->
+        <div class="bg-slate-800/30 backdrop-blur-lg p-8 rounded-2xl border border-slate-600 mb-12 fade-in" id="adsContainer">
+            <h3 class="text-2xl font-bold mb-8 text-emerald-400 text-left">
+                Available Ads (<span id="adsCount">0</span>)
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="adsList">
+                <div class="text-center py-16 text-slate-500">
+                    <i class="fas fa-spinner fa-spin text-3xl mb-4 block"></i>
+                    <p>Loading ads...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div id="resultsContainer" class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12 hidden fade-in">
+            <!-- Algorithm cards will be inserted here -->
+        </div>
+
+        <!-- Comparison Table -->
+        <div id="comparisonSection" class="bg-slate-800/50 backdrop-blur-lg p-8 rounded-2xl border border-slate-700 hidden fade-in">
+            <h3 class="text-2xl font-bold mb-8 text-emerald-400">
+                Algorithm Comparison
+            </h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="bg-slate-700/50">
+                            <th class="p-4 text-left font-bold">Algorithm</th>
+                            <th class="p-4 text-left font-bold">Revenue</th>
+                            <th class="p-4 text-left font-bold">Quality</th>
+                            <th class="p-4 text-left font-bold">Fill Rate</th>
+                            <th class="p-4 text-left font-bold">Scheduled</th>
+                        </tr>
+                    </thead>
+                    <tbody id="comparisonTableBody">
+                        <!-- Results inserted here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="addAdModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 px-4">
+        <div class="w-full max-w-2xl rounded-3xl border border-slate-700 bg-slate-900/95 p-6 shadow-2xl backdrop-blur-xl">
+            <div class="mb-6 flex items-center justify-between">
+                <h3 class="text-2xl font-bold text-emerald-400">Add New Ad</h3>
+                <button onclick="closeAddAdModal()" class="rounded-full bg-slate-800 px-3 py-1 text-slate-300 hover:bg-slate-700">✕</button>
+            </div>
+            <form id="addAdForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-semibold text-slate-300 mb-2">Ad Name</label>
+                    <input name="name" required class="w-full rounded-xl bg-slate-800 border border-slate-700 px-4 py-3 outline-none focus:border-emerald-400" placeholder="e.g. Diwali Mega Sale" />
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-slate-300 mb-2">Bid (₹)</label>
+                    <input name="bid" type="number" min="0" required class="w-full rounded-xl bg-slate-800 border border-slate-700 px-4 py-3 outline-none focus:border-emerald-400" placeholder="25000" />
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-slate-300 mb-2">Quality</label>
+                    <input name="relevance" type="number" min="0" max="1" step="0.01" required class="w-full rounded-xl bg-slate-800 border border-slate-700 px-4 py-3 outline-none focus:border-emerald-400" placeholder="0.85" />
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-slate-300 mb-2">Deadline Slot</label>
+                    <input name="deadline" type="number" min="0" required class="w-full rounded-xl bg-slate-800 border border-slate-700 px-4 py-3 outline-none focus:border-emerald-400" placeholder="4" />
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-slate-300 mb-2">Category</label>
+                    <input name="category" required class="w-full rounded-xl bg-slate-800 border border-slate-700 px-4 py-3 outline-none focus:border-emerald-400" placeholder="Fashion" />
+                </div>
+                <div class="md:col-span-2 flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeAddAdModal()" class="rounded-xl bg-slate-700 px-5 py-3 font-semibold hover:bg-slate-600">Cancel</button>
+                    <button type="submit" class="rounded-xl bg-emerald-600 px-5 py-3 font-semibold hover:bg-emerald-500">Save Ad</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let currentAds = [];
+        let allResults = [];
+
+        function formatINR(value) {
+            const amount = Number(value || 0);
+            return new Intl.NumberFormat('en-IN', {
+                style: 'currency',
+                currency: 'INR',
+                maximumFractionDigits: 0
+            }).format(amount);
+        }
+
+        function openAddAdModal() {
+            document.getElementById('addAdModal').classList.remove('hidden');
+            document.getElementById('addAdModal').classList.add('flex');
+        }
+
+        function closeAddAdModal() {
+            document.getElementById('addAdModal').classList.add('hidden');
+            document.getElementById('addAdModal').classList.remove('flex');
+            document.getElementById('addAdForm').reset();
+        }
+
+        document.getElementById('addAdForm').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const formData = new FormData(event.target);
+            const payload = {
+                name: formData.get('name'),
+                bid: Number(formData.get('bid')),
+                relevance: Number(formData.get('relevance')),
+                deadline: Number(formData.get('deadline')),
+                category: formData.get('category')
+            };
+
+            try {
+                const res = await fetch('/api/add-ad', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                closeAddAdModal();
+                await loadAds();
+                Toastify({
+                    text: 'Ad added successfully',
+                    duration: 2500,
+                    gravity: 'top',
+                    style: { background: '#10b981' }
+                }).showToast();
+            } catch (error) {
+                Toastify({
+                    text: `Failed to add ad: ${error.message}`,
+                    duration: 3000,
+                    gravity: 'top',
+                    style: { background: '#ef4444' }
+                }).showToast();
+            }
+        });
+
+        // Check server health
+        async function checkHealth() {
+            try {
+                const res = await fetch('/health');
+                const data = await res.json();
+                return true;
+            } catch {
+                return false;
+            }
+        }
+
+        // Load ads
+        async function loadAds() {
+            try {
+                const res = await fetch('/api/ads');
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const payload = await res.json();
+                currentAds = Array.isArray(payload) ? payload : (payload.ads || payload.data || []);
+                document.getElementById('adsCount').textContent = currentAds.length;
+                renderAds();
+                Toastify({
+                    text: `Loaded ${currentAds.length} ads`,
+                    duration: 2000,
+                    gravity: 'top',
+                    style: { background: '#10b981' }
+                }).showToast();
+            } catch (e) {
+                console.error(e);
+                Toastify({
+                    text: 'Failed to load ads',
+                    duration: 3000,
+                    gravity: 'top',
+                    style: { background: '#ef4444' }
+                }).showToast();
+            }
+        }
+
+        function renderAds() {
+            const container = document.getElementById('adsList');
+            if (!Array.isArray(currentAds) || currentAds.length === 0) {
+                container.innerHTML = `<div class="text-center py-10 text-slate-400 md:col-span-2 lg:col-span-3">
+                    <i class="fas fa-inbox text-3xl mb-3 block"></i>
+                    <p>No ads available</p>
+                </div>`;
+                return;
+            }
+
+            container.innerHTML = currentAds.map(ad => `
+                <div class="p-6 bg-slate-700/50 rounded-xl border border-slate-600 hover:border-emerald-400 transition-all hover:shadow-emerald-500/25 relative">
+                    <button
+                        onclick='deleteAd(${JSON.stringify(ad.id)}, ${JSON.stringify(ad.name)})'
+                        class="absolute right-4 top-4 rounded-lg bg-rose-500/15 px-3 py-1 text-xs font-semibold text-rose-300 hover:bg-rose-500/25 hover:text-rose-200 transition-all"
+                        title="Delete ad"
+                    >
+                        Delete
+                    </button>
+                    <h4 class="font-bold text-lg mb-3 pr-20">${ad.name || 'Unnamed Ad'}</h4>
+                    <div class="space-y-2 text-sm">
+                        <div><span class="text-emerald-400">Bid:</span> ${formatINR(ad.bid)}</div>
+                        <div><span class="text-blue-400">Quality:</span> ${ad.relevance ?? 0}</div>
+                        <div><span class="text-yellow-400">Deadline:</span> Slot ${ad.deadline ?? 0}</div>
+                        <div><span class="text-purple-400">Category:</span> ${ad.category || 'General'}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function deleteAd(adId, adName) {
+            const confirmDelete = confirm('Delete this ad?');
+            if (!confirmDelete) return;
+
+            try {
+                const res = await fetch('/api/delete-ad', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: adId, name: adName })
+                });
+
+                if (!res.ok) {
+                    const errorData = await res.json().catch(() => ({}));
+                    throw new Error(errorData.message || `HTTP ${res.status}`);
+                }
+
+                await loadAds();
+                Toastify({
+                    text: 'Ad deleted successfully',
+                    duration: 2500,
+                    gravity: 'top',
+                    style: { background: '#ef4444' }
+                }).showToast();
+            } catch (error) {
+                Toastify({
+                    text: `Failed to delete ad: ${error.message}`,
+                    duration: 3000,
+                    gravity: 'top',
+                    style: { background: '#ef4444' }
+                }).showToast();
+            }
+        }
+
+        // Run single algorithm
+        async function runAlgo(id) {
+            if (!Array.isArray(currentAds) || currentAds.length === 0) {
+                Toastify({
+                    text: 'No ads loaded. Reload ads first.',
+                    duration: 3000,
+                    gravity: 'top',
+                    style: { background: '#f59e0b' }
+                }).showToast();
+                return;
+            }
+
+            const container = document.getElementById('resultsContainer');
+            container.innerHTML = `<div class="lg:col-span-3 bg-slate-700/50 p-12 rounded-2xl text-center">
+                <i class="fas fa-spinner fa-spin text-4xl text-emerald-400 mb-4 block"></i>
+                <p>Running Algorithm ${id}...</p>
+            </div>`;
+            container.classList.remove('hidden');
+
+            try {
+                const res = await fetch('/api/run-algorithm', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({algorithm_id: id, ads: currentAds})
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const result = await res.json();
+                if (result.status && result.status !== 'success') {
+                    throw new Error(result.message || 'Algorithm execution failed');
+                }
+                container.innerHTML = createResultCard(result, id);
+                allResults = [result];
+                document.getElementById('comparisonSection').classList.add('hidden');
+            } catch (e) {
+                container.innerHTML = `<div class="lg:col-span-3 bg-red-500/20 border-2 border-red-500 p-12 rounded-2xl">
+                    <i class="fas fa-exclamation-triangle text-4xl text-red-400 mb-4"></i>
+                    <p>Error: ${e.message}</p>
+                </div>`;
+            }
+        }
+
+        // Run all algorithms
+        async function runAll() {
+            if (!Array.isArray(currentAds) || currentAds.length === 0) {
+                Toastify({
+                    text: 'No ads loaded. Reload ads first.',
+                    duration: 3000,
+                    gravity: 'top',
+                    style: { background: '#f59e0b' }
+                }).showToast();
+                return;
+            }
+
+            const container = document.getElementById('resultsContainer');
+            container.innerHTML = `<div class="lg:col-span-3 bg-slate-700/50 p-12 rounded-2xl text-center">
+                <i class="fas fa-cogs fa-spin text-4xl text-emerald-400 mb-4 block"></i>
+                <p>Running all 3 algorithms...</p>
+            </div>`;
+            container.classList.remove('hidden');
+            document.getElementById('comparisonSection').classList.remove('hidden');
+
+            try {
+                const res = await fetch('/api/run-all-algorithms', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ads: currentAds})
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                if (data.status && data.status !== 'success') {
+                    throw new Error(data.message || 'Batch execution failed');
+                }
+                if (!Array.isArray(data.results)) {
+                    throw new Error('Invalid response: results missing');
+                }
+                allResults = data.results;
+                
+                container.innerHTML = data.results.map((r, i) => createResultCard(r, i+1)).join('');
+                renderComparison(data.results);
+            } catch (e) {
+                container.innerHTML = `<div class="lg:col-span-3 bg-red-500/20 border-2 border-red-500 p-12 rounded-2xl">
+                    <i class="fas fa-exclamation-triangle text-4xl text-red-400 mb-4"></i>
+                    <p>Error: ${e.message}</p>
+                </div>`;
+            }
+        }
+
+        function createResultCard(result, id) {
+            const icons = ['<i class="fas fa-coins text-emerald-400"></i>', '<i class="fas fa-clock text-blue-400"></i>', '<i class="fas fa-balance-scale text-pink-400"></i>'];
+            const colors = ['emerald', 'blue', 'pink'];
+            
+            return `
+                <div class="bg-slate-800/50 backdrop-blur-lg p-8 rounded-2xl border border-slate-700 hover:border-${colors[id-1]}-500 transition-all group">
+                    <div class="flex items-center gap-4 mb-6 pb-6 border-b border-slate-700">
+                        ${icons[id-1]}
+                        <div>
+                            <h4 class="text-2xl font-bold text-${colors[id-1]}-400 group-hover:text-${colors[id-1]}-300">${result.algorithm || `Algorithm ${id}`}</h4>
+                            <p class="text-slate-400">${result.description || ''}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-8">
+                        <h5 class="font-bold text-slate-300 mb-4">Execution Steps</h5>
+                        <div class="max-h-40 overflow-y-auto space-y-2 text-sm bg-slate-900/50 p-4 rounded-xl">
+                            ${(result.execution_log || []).map(log => `<div>${log}</div>`).join('')}
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-5 gap-4 mb-8">
+                        ${(result.slots || []).map((slot, i) => {
+                            const name = slot?.name || 'Empty';
+                            const color = slot ? colors[id-1] : 'slate';
+                            return `<div class="aspect-square bg-${color}-500/20 border-2 border-${color}-400/50 rounded-lg flex flex-col items-center justify-center p-2 hover:${slot ? `bg-${color}-500/40` : 'bg-slate-500/30'} transition-all slot-hover" title="${name}">
+                                <span class="font-mono text-xs">${slot?.ad || '-'}</span>
+                                <span class="text-xs opacity-75">${i}</span>
+                            </div>`;
+                        }).join('')}
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4 text-center">
+                        <div class="p-4 bg-gradient-to-br from-${colors[id-1]}-500/10 border border-${colors[id-1]}-400/30 rounded-xl">
+                            <div class="text-2xl font-black text-${colors[id-1]}-400">${formatINR(result.metrics?.total_revenue || 0)}</div>
+                            <div class="text-xs text-slate-400 uppercase tracking-wide">Revenue</div>
+                        </div>
+                        <div class="p-4 bg-gradient-to-br from-${colors[id-1]}-500/10 border border-${colors[id-1]}-400/30 rounded-xl">
+                            <div class="text-2xl font-black text-${colors[id-1]}-400">${result.metrics?.fill_rate || 0}%</div>
+                            <div class="text-xs text-slate-400 uppercase tracking-wide">Fill Rate</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderComparison(results) {
+            const tbody = document.getElementById('comparisonTableBody');
+            if (!Array.isArray(results) || results.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-slate-400">No results available</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = results.map(r => `
+                <tr class="hover:bg-slate-700/50 transition-colors">
+                    <td class="p-4 font-semibold">${r.algorithm}</td>
+                    <td class="p-4 font-bold text-emerald-400">${formatINR(r.metrics?.total_revenue || 0)}</td>
+                    <td class="p-4">${r.metrics?.avg_relevance?.toFixed(2) || 0}</td>
+                    <td class="p-4">${r.metrics?.fill_rate?.toFixed(1) || 0}%</td>
+                    <td class="p-4">${r.metrics?.ads_scheduled || 0}/${currentAds.length}</td>
+                </tr>
+            `).join('');
+        }
+
+        function reloadAds() { loadAds(); }
+
+        // Init
+        checkHealth().then(loadAds);
+    </script>
+</body>
+</html>
