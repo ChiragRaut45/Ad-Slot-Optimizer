@@ -55,6 +55,30 @@ SAMPLE_ADS = [
         'deadline': 1,
         'category': 'Telecom'
     },
+    {
+        'id': 7,
+        'name': 'New iPhone Launch Campaign',
+        'bid': 100000,
+        'relevance': 0.4,
+        'deadline': 5,
+        'category': 'Electronics'
+    },
+    {
+        'id': 8,
+        'name': 'Limited Time Offer on Samsung TVs',
+        'bid': 40000,
+        'relevance': 0.5,
+        'deadline': 1,
+        'category': 'Electronics'
+    },
+        {
+        'id': 9,
+        'name': 'Udemy Programming Courses',
+        'bid': 30000,
+        'relevance': 0.9,
+        'deadline': 4,
+        'category': 'Education'
+    },
 ]
 
 def seed_database():
