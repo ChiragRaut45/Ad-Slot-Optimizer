@@ -85,7 +85,7 @@
         </div>
 
         <!-- Results -->
-        <div id="resultsContainer" class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12 hidden fade-in">
+        <div id="resultsContainer" class="flex flex-col gap-8 mb-12 hidden fade-in w-full">
             <!-- Algorithm cards will be inserted here -->
         </div>
 
@@ -310,44 +310,61 @@
 
         // Run single algorithm
         async function runAlgo(id) {
-            if (!Array.isArray(currentAds) || currentAds.length === 0) {
-                Toastify({
-                    text: 'No ads loaded. Reload ads first.',
-                    duration: 3000,
-                    gravity: 'top',
-                    style: { background: '#f59e0b' }
-                }).showToast();
-                return;
-            }
+    if (!Array.isArray(currentAds) || currentAds.length === 0) {
+        Toastify({
+            text: 'No ads loaded. Reload ads first.',
+            duration: 3000,
+            gravity: 'top',
+            style: { background: '#f59e0b' }
+        }).showToast();
+        return;
+    }
 
-            const container = document.getElementById('resultsContainer');
-            container.innerHTML = `<div class="lg:col-span-3 bg-slate-700/50 p-12 rounded-2xl text-center">
-                <i class="fas fa-spinner fa-spin text-4xl text-emerald-400 mb-4 block"></i>
-                <p>Running Algorithm ${id}...</p>
-            </div>`;
-            container.classList.remove('hidden');
+    const container = document.getElementById('resultsContainer');
+    container.classList.remove('hidden');
 
-            try {
-                const res = await fetch('/api/run-algorithm', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({algorithm_id: id, ads: currentAds})
-                });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const result = await res.json();
-                if (result.status && result.status !== 'success') {
-                    throw new Error(result.message || 'Algorithm execution failed');
-                }
-                container.innerHTML = createResultCard(result, id);
-                allResults = [result];
-                document.getElementById('comparisonSection').classList.add('hidden');
-            } catch (e) {
-                container.innerHTML = `<div class="lg:col-span-3 bg-red-500/20 border-2 border-red-500 p-12 rounded-2xl">
-                    <i class="fas fa-exclamation-triangle text-4xl text-red-400 mb-4"></i>
-                    <p>Error: ${e.message}</p>
-                </div>`;
-            }
+    try {
+        const res = await fetch('/api/run-algorithm', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                algorithm_id: id,
+                ads: currentAds
+            })
+        });
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const result = await res.json();
+
+        if (result.status && result.status !== 'success') {
+            throw new Error(result.message || 'Algorithm execution failed');
         }
+
+        const existingCard = document.getElementById(`algo-card-${id}`);
+
+        if (existingCard) {
+            existingCard.outerHTML = createResultCard(result, id);
+        } else {
+            container.insertAdjacentHTML(
+                'beforeend',
+                createResultCard(result, id)
+            );
+        }
+
+        document.getElementById('comparisonSection')
+            .classList.add('hidden');
+
+    } catch (e) {
+
+        Toastify({
+            text: `Error: ${e.message}`,
+            duration: 3000,
+            gravity: 'top',
+            style: { background: '#ef4444' }
+        }).showToast();
+    }
+}
 
         // Run all algorithms
         async function runAll() {
@@ -400,8 +417,9 @@
             const colors = ['emerald', 'blue', 'pink'];
             
             return `
-                <div class="bg-slate-800/50 backdrop-blur-lg p-8 rounded-2xl border border-slate-700 hover:border-${colors[id-1]}-500 transition-all group">
-                    <div class="flex items-center gap-4 mb-6 pb-6 border-b border-slate-700">
+                <div id="algo-card-${id}"
+class="w-full bg-slate-800/50 backdrop-blur-lg p-10 rounded-3xl border border-slate-700 hover:border-${colors[id-1]}-500 transition-all group">
+                    <div class="flex items-start justify-between gap-6 mb-8 pb-6 border-b border-slate-700">
                         ${icons[id-1]}
                         <div>
                             <h4 class="text-2xl font-bold text-${colors[id-1]}-400 group-hover:text-${colors[id-1]}-300">${result.algorithm || `Algorithm ${id}`}</h4>
@@ -411,12 +429,12 @@
                     
                     <div class="mb-8">
                         <h5 class="font-bold text-slate-300 mb-4">Execution Steps</h5>
-                        <div class="max-h-40 overflow-y-auto space-y-2 text-sm bg-slate-900/50 p-4 rounded-xl">
+                        <div class="max-h-56 overflow-y-auto space-y-2 text-sm bg-slate-900/50 p-4 rounded-xl">
                             ${(result.execution_log || []).map(log => `<div>${log}</div>`).join('')}
                         </div>
                     </div>
                     
-                    <div class="grid grid-cols-5 gap-4 mb-8">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-10 gap-4 mb-10">
                         ${(result.slots || []).map((slot, i) => {
                             const name = slot?.name || 'Empty';
                             const color = slot ? colors[id-1] : 'slate';
@@ -429,11 +447,11 @@
                     
                     <div class="grid grid-cols-2 gap-4 text-center">
                         <div class="p-4 bg-gradient-to-br from-${colors[id-1]}-500/10 border border-${colors[id-1]}-400/30 rounded-xl">
-                            <div class="text-2xl font-black text-${colors[id-1]}-400">${formatINR(result.metrics?.total_revenue || 0)}</div>
+                            <div class="text-4xl font-black text-${colors[id-1]}-400">${formatINR(result.metrics?.total_revenue || 0)}</div>
                             <div class="text-xs text-slate-400 uppercase tracking-wide">Revenue</div>
                         </div>
                         <div class="p-4 bg-gradient-to-br from-${colors[id-1]}-500/10 border border-${colors[id-1]}-400/30 rounded-xl">
-                            <div class="text-2xl font-black text-${colors[id-1]}-400">${result.metrics?.fill_rate || 0}%</div>
+                            <div class="text-4xl font-black text-${colors[id-1]}-400">${result.metrics?.fill_rate || 0}%</div>
                             <div class="text-xs text-slate-400 uppercase tracking-wide">Fill Rate</div>
                         </div>
                     </div>
