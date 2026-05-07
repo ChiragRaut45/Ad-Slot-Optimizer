@@ -14,8 +14,8 @@ from job_sequencing_algorithms import (
     Algorithm1_GreedyJobSequencing,
     Algorithm2_EarliestDeadlineFirst,
     Algorithm3_WeightedJobScheduling,
-    SAMPLE_ADS
 )
+from seed_database import SAMPLE_ADS
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO)

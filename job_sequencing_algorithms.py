@@ -1,3 +1,4 @@
+from seed_database import SAMPLE_ADS
 """
 3 Job Sequencing Algorithms for Ad Slot Optimization
 Designed for educational demonstration
@@ -211,17 +212,6 @@ class Algorithm3_WeightedJobScheduling(JobSequencingEngine):
             candidates.sort(reverse=True)
             return candidates[0][1]
         return None
-
-
-# Sample test data
-SAMPLE_ADS = [
-    {'id': 1, 'name': 'FlipKart Big Billion Sale', 'bid': 45000, 'relevance': 0.92, 'deadline': 4, 'category': 'E-Commerce'},
-    {'id': 2, 'name': 'Zomato Weekend Fest', 'bid': 28000, 'relevance': 0.86, 'deadline': 2, 'category': 'Food'},
-    {'id': 3, 'name': 'Tata EV Drive India', 'bid': 52000, 'relevance': 0.95, 'deadline': 5, 'category': 'Auto'},
-    {'id': 4, 'name': 'Nykaa Festive Beauty', 'bid': 34000, 'relevance': 0.88, 'deadline': 3, 'category': 'Lifestyle'},
-    {'id': 5, 'name': 'HDFC Smart Loan Offer', 'bid': 39000, 'relevance': 0.9, 'deadline': 6, 'category': 'Finance'},
-    {'id': 6, 'name': 'Airtel 5G Family Plan', 'bid': 31000, 'relevance': 0.84, 'deadline': 1, 'category': 'Telecom'},
-]
 
 
 def run_all_algorithms(ads=SAMPLE_ADS, num_slots=10):
